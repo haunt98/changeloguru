@@ -252,28 +252,33 @@ func (a *action) doGit(ctx context.Context, finalOutput, ver string) error {
 		return nil
 	}
 
-	if err := a.execCommandCombinedOutput(ctx, "git", "add", finalOutput); err != nil {
+	output, err := filepath.Rel(a.flags.repository, finalOutput)
+	if err != nil {
+		return fmt.Errorf("failed to get relative path %s: %w", finalOutput, err)
+	}
+
+	if err := a.execCommandCombinedOutput(ctx, "git", "-C", a.flags.repository, "add", output); err != nil {
 		return err
 	}
 
 	commitMsg := fmt.Sprintf(autoCommitMessageTemplate, ver)
-	if err := a.execCommand(ctx, "git", "commit", "-m", commitMsg); err != nil {
+	if err := a.execCommand(ctx, "git", "-C", a.flags.repository, "commit", "-m", commitMsg); err != nil {
 		return err
 	}
 
 	if a.flags.autoGitTag {
-		if err := a.execCommand(ctx, "git", "tag", "-a", ver, "-m", commitMsg); err != nil {
+		if err := a.execCommand(ctx, "git", "-C", a.flags.repository, "tag", "-a", ver, "-m", commitMsg); err != nil {
 			return err
 		}
 	}
 
 	if a.flags.autoGitPush {
-		if err := a.execCommandCombinedOutput(ctx, "git", "push", "origin"); err != nil {
+		if err := a.execCommandCombinedOutput(ctx, "git", "-C", a.flags.repository, "push", "origin"); err != nil {
 			return err
 		}
 
 		if a.flags.autoGitTag {
-			if err := a.execCommandCombinedOutput(ctx, "git", "push", "origin", ver); err != nil {
+			if err := a.execCommandCombinedOutput(ctx, "git", "-C", a.flags.repository, "push", "origin", ver); err != nil {
 				return err
 			}
 		}
