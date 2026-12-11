@@ -12,8 +12,7 @@ test-color:
 
 test-golden:
     fd "golden" --exec-batch rm
-    go test ./internal/changelog -update
-    go test ./internal/convention -update
+    GOLDIE_UPDATE=true go test ./...
 
 coverage:
     go test -coverprofile=coverage.out ./...

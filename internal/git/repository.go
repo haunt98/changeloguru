@@ -24,7 +24,6 @@ var ErrGitRevisionNotFound = errors.New("git revision not found")
 // Repository is an abstraction for git-repository
 type Repository interface {
 	Log(fromRev, toRev string) ([]Commit, error)
-	Commit(commitMessage string, paths ...string) error
 	SemVerTags() ([]SemVerTag, error)
 }
 
@@ -58,7 +57,7 @@ func (r *repo) Log(fromRev, toRev string) ([]Commit, error) {
 	}
 
 	if toRev == "" {
-		return r.logWithStopFn(fromHash, nil, nil)
+		return r.logWithStopFn(fromHash, nil)
 	}
 
 	toHash, err := r.gitRepo.ResolveRevision(plumbing.Revision(toRev))
@@ -67,7 +66,7 @@ func (r *repo) Log(fromRev, toRev string) ([]Commit, error) {
 	}
 
 	found := false
-	commits, err := r.logWithStopFn(fromHash, nil, stopAtHash(toHash, &found))
+	commits, err := r.logWithStopFn(fromHash, stopAtHash(toHash, &found))
 	if err != nil {
 		return nil, err
 	}
@@ -78,28 +77,7 @@ func (r *repo) Log(fromRev, toRev string) ([]Commit, error) {
 	return commits, nil
 }
 
-func (r *repo) Commit(commitMessage string, paths ...string) error {
-	gitWorktree, err := r.gitRepo.Worktree()
-	if err != nil {
-		return fmt.Errorf("failed to get git worktree: %w", err)
-	}
-
-	for _, path := range paths {
-		if err := gitWorktree.AddWithOptions(&git.AddOptions{
-			Path: path,
-		}); err != nil {
-			return fmt.Errorf("failed to git add %s: %w", path, err)
-		}
-	}
-
-	if _, err := gitWorktree.Commit(commitMessage, &git.CommitOptions{}); err != nil {
-		return fmt.Errorf("failed to git commit: %w", err)
-	}
-
-	return nil
-}
-
-func (r *repo) logWithStopFn(fromHash *plumbing.Hash, beginFn, endFn stopFn) ([]Commit, error) {
+func (r *repo) logWithStopFn(fromHash *plumbing.Hash, endFn stopFn) ([]Commit, error) {
 	cIter, err := r.gitRepo.Log(&git.LogOptions{
 		From: *fromHash,
 	})
@@ -109,7 +87,7 @@ func (r *repo) logWithStopFn(fromHash *plumbing.Hash, beginFn, endFn stopFn) ([]
 
 	commits := make([]Commit, 0, defaultCommitCount)
 
-	if err := cIter.ForEach(newIterFn(&commits, beginFn, endFn)); err != nil {
+	if err := cIter.ForEach(newIterFn(&commits, endFn)); err != nil {
 		return nil, fmt.Errorf("failed to iterate each git log: %w", err)
 	}
 
@@ -128,53 +106,16 @@ func stopAtHash(hash *plumbing.Hash, found *bool) stopFn {
 	}
 }
 
-func newIterFn(commits *[]Commit, beginFn, endFn stopFn) func(c *object.Commit) error {
-	if beginFn == nil && endFn == nil {
-		return func(c *object.Commit) error {
-			commit := newCommit(c)
-			*commits = append(*commits, commit)
-
-			return nil
-		}
-	}
-
-	if beginFn == nil {
-		return func(c *object.Commit) error {
+func newIterFn(commits *[]Commit, endFn stopFn) func(c *object.Commit) error {
+	return func(c *object.Commit) error {
+		if endFn != nil {
 			if err := endFn(c); err != nil {
 				return err
 			}
-
-			commit := newCommit(c)
-			*commits = append(*commits, commit)
-
-			return nil
-		}
-	}
-
-	if endFn == nil {
-		return func(c *object.Commit) error {
-			if err := beginFn(c); err != nil {
-				return err
-			}
-
-			commit := newCommit(c)
-			*commits = append(*commits, commit)
-
-			return nil
-		}
-	}
-
-	return func(c *object.Commit) error {
-		if err := beginFn(c); err != nil {
-			return err
 		}
 
 		commit := newCommit(c)
 		*commits = append(*commits, commit)
-
-		if err := endFn(c); err != nil {
-			return err
-		}
 
 		return nil
 	}
