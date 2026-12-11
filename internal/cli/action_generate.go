@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"os/exec"
@@ -170,7 +171,13 @@ func (a *action) generateMarkdownChangelog(output, ver string, commits []convent
 	// If changelog file already exist, parse markdown from exist file
 	var oldNodes []markdown.Node
 	bytes, err := os.ReadFile(output)
-	if err == nil {
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("failed to read file %s: %w", output, err)
+		}
+
+		// Not found
+	} else {
 		oldNodes = changelog.ParseMarkdown(string(bytes))
 	}
 
@@ -204,7 +211,13 @@ func (a *action) generateRSTChangelog(output, ver string, commits []convention.C
 	// If changelog file already exist, parse markdown from exist file
 	var oldNodes []rst.Node
 	bytes, err := os.ReadFile(output)
-	if err == nil {
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("failed to read file %s: %w", output, err)
+		}
+
+		// Not found
+	} else {
 		oldNodes = changelog.ParseRST(string(bytes))
 	}
 
