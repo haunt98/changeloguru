@@ -1,6 +1,7 @@
 package git
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -17,6 +18,8 @@ const (
 	defaultCommitCount = 128
 	defaultTagCount    = 32
 )
+
+var ErrGitRevisionNotFound = errors.New("git revision not found")
 
 // Repository is an abstraction for git-repository
 type Repository interface {
@@ -63,7 +66,16 @@ func (r *repo) Log(fromRev, toRev string) ([]Commit, error) {
 		return nil, fmt.Errorf("failed to resolve %s: %w", toRev, err)
 	}
 
-	return r.logWithStopFn(fromHash, nil, stopAtHash(toHash))
+	found := false
+	commits, err := r.logWithStopFn(fromHash, nil, stopAtHash(toHash, &found))
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, fmt.Errorf("failed to find %s in history of %s: %w", toRev, fromRev, ErrGitRevisionNotFound)
+	}
+
+	return commits, nil
 }
 
 func (r *repo) Commit(commitMessage string, paths ...string) error {
@@ -104,9 +116,11 @@ func (r *repo) logWithStopFn(fromHash *plumbing.Hash, beginFn, endFn stopFn) ([]
 	return commits, nil
 }
 
-func stopAtHash(hash *plumbing.Hash) stopFn {
+func stopAtHash(hash *plumbing.Hash, found *bool) stopFn {
 	return func(c *object.Commit) error {
 		if c.Hash == *hash {
+			*found = true
+
 			return storer.ErrStop
 		}
 
@@ -126,12 +140,12 @@ func newIterFn(commits *[]Commit, beginFn, endFn stopFn) func(c *object.Commit) 
 
 	if beginFn == nil {
 		return func(c *object.Commit) error {
-			commit := newCommit(c)
-			*commits = append(*commits, commit)
-
 			if err := endFn(c); err != nil {
 				return err
 			}
+
+			commit := newCommit(c)
+			*commits = append(*commits, commit)
 
 			return nil
 		}
