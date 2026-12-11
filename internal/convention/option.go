@@ -21,7 +21,7 @@ var (
 	ErrEmptyCommit = errors.New("empty commit")
 
 	// Self build
-	headerRegex = regexp.MustCompile(`(?P<type>[a-zA-Z0-9]+)(?P<scope>\([a-zA-Z0-9]+\))?(?P<attention>!)?:\s(?P<description>.+)`)
+	headerRegex = regexp.MustCompile(`^(?P<type>[a-zA-Z]+)(?:\((?P<scope>[^)\r\n]+)\))?(?P<attention>!)?:\s(?P<description>.+)$`)
 )
 
 type OptionFn func(*Commit) error
@@ -34,6 +34,7 @@ func GetRawHeader(gitCommit git.Commit) OptionFn {
 
 		message := strings.TrimSpace(gitCommit.Message)
 		c.RawHeader, _, _ = strings.Cut(message, "\n")
+		c.RawHeader = strings.TrimSuffix(c.RawHeader, "\r")
 
 		return nil
 	}
@@ -41,17 +42,18 @@ func GetRawHeader(gitCommit git.Commit) OptionFn {
 
 func GetTypeAndScope(gitCommit git.Commit) OptionFn {
 	return func(c *Commit) error {
-		if !headerRegex.MatchString(c.RawHeader) {
+		headerSubmatches := headerRegex.FindStringSubmatch(c.RawHeader)
+		if headerSubmatches == nil {
 			c.Type = MiscType
 
 			return nil
 		}
 
-		headerSubmatches := headerRegex.FindStringSubmatch(c.RawHeader)
 		c.Type = strings.ToLower(headerSubmatches[1])
 		c.Scope = strings.ToLower(headerSubmatches[2])
 		c.Scope, _ = strings.CutPrefix(c.Scope, leftScope)
 		c.Scope, _ = strings.CutSuffix(c.Scope, rightScope)
+		c.Scope = strings.TrimSpace(c.Scope)
 
 		return nil
 	}

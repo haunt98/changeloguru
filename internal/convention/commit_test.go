@@ -68,6 +68,60 @@ func TestNewCommit(t *testing.T) {
 			},
 		},
 		{
+			name: "Scope with dash",
+			c: git.Commit{
+				Message: "feat(user-auth): add login",
+			},
+		},
+		{
+			name: "Scope with slash",
+			c: git.Commit{
+				Message: "feat(api/v2): add endpoint",
+			},
+		},
+		{
+			name: "Scope with dots",
+			c: git.Commit{
+				Message: "fix(v1.2): correct bug",
+			},
+		},
+		{
+			name: "Scope with spaces",
+			c: git.Commit{
+				Message: "feat( api core ): add feature",
+			},
+		},
+		{
+			name: "Breaking change with scope",
+			c: git.Commit{
+				Message: "feat(api/v2)!: drop old API",
+			},
+		},
+		{
+			name: "Revert commit",
+			c: git.Commit{
+				Message: `Revert "feat: add x"`,
+			},
+		},
+		{
+			name: "Merge commit message",
+			c: git.Commit{
+				Message: "Merge branch 'fix(api): broken'",
+			},
+		},
+		{
+			name: "WIP prefix",
+			c: git.Commit{
+				Message: "WIP: feat: stuff",
+			},
+		},
+		{
+			name: "CRLF commit message",
+			c: git.Commit{
+				Message: "feat(crlf): works\r\n",
+			},
+		},
+		{
 			name:    "Empty commit",
 			wantErr: ErrEmptyCommit,
 		},
