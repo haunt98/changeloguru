@@ -1,5 +1,37 @@
 # CHANGELOG
 
+## v1.27.0 (2026-12-12)
+
+### Fixed
+
+- fix(convention): anchor header regex and accept common scopes (2026-12-12)
+
+- fix(git): exclude to-ref commit and reject unreachable refs (2026-12-11)
+
+- fix(cli): run git commands in target repository (2026-12-11)
+
+- fix(cli): only ignore file not found error when reading changelog file (2026-12-11)
+
+### Others
+
+- refactor(git): drop dead code and network test dependency (2026-12-12)
+
+- chore: modernize go (2026-08-25)
+
+### Build
+
+- build(deps): bump github.com/go-git/go-git/v5 from 5.19.3 to 5.19.4 (#210) (2026-12-07)
+
+- build(deps): bump github.com/go-git/go-git/v5 from 5.19.2 to 5.19.3 (#209) (2026-10-08)
+
+- build(deps): bump github.com/urfave/cli/v3 from 3.13.0 to 3.14.0 (#208) (2026-10-05)
+
+- build(deps): bump github.com/urfave/cli/v3 from 3.12.0 to 3.13.0 (#207) (2026-09-24)
+
+- build(deps): bump github.com/urfave/cli/v3 from 3.11.0 to 3.12.0 (#206) (2026-09-18)
+
+- build(deps): bump github.com/stretchr/testify from 1.12.0 to 1.12.1 (#205) (2026-08-21)
+
 ## v1.26.3 (2026-08-20)
 
 ### Others
